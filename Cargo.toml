@@ -1,4 +1,5 @@
 [package]
+build       = "build.rs"
 default-run = "envi"
 description = "Offline English to Vietnamese screen lookup for Windows"
 edition     = "2024"
@@ -42,6 +43,9 @@ features = [
   "Win32_Graphics_Dxgi_Common",
 ]
 version = "0.58"
+
+[build-dependencies]
+winresource = "0.1"
 
 [profile.release]
 codegen-units = 1

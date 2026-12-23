@@ -1,9 +1,11 @@
 > [!WARNING]
-> DISCLAIMER: THIS APP IS VIBE CODED 100%. IT ISN'T "MADE" BY ME.
+> DISCLAIMER: THIS APP IS VIBE CODED 100%. IT ISN'T "MADE" BY ME!
 
 &nbsp;
 
 ![ENVI](assets/imgs/screenshot.png)
+
+&nbsp;
 
 # ENVI
 
@@ -13,13 +15,17 @@ Offline - 10 MB
 
 Point at an English word, press **Alt+Q**, read its Vietnamese definition.
 
-[Download v1.0.0](https://github.com/ForeverWeLearn/ENVI/releases/download/v1.0.0/ENVI-Installer.exe)
+[**Download v1.0.0**](https://github.com/ForeverWeLearn/ENVI/releases/download/v1.0.0/ENVI-Installer.exe)
 
-## Features
+&nbsp;
+
+### 😑 Features
 
 `Alt-Q` at pointed word. A popup show. No more.
 
-## Configuration
+&nbsp;
+
+### 🛠️ Configuration
 
 Located at `%APPDATA%\ENVI\config.toml`
 
@@ -32,6 +38,16 @@ examples = false
 spacing = "comfortable" # compact | comfortable | spacious
 ```
 
-## Licence
+&nbsp;
+
+### 🙂 Clarify
+
+This app do "lookup" 👀, NOT "translate".
+
+This app run a machine learning model for text recognize, that one pretty small. Still... it's AI you know, consume ~120 MB RAM on average ☹️.
+
+&nbsp;
+
+### Licence
 
 GPL-3.0-or-later. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for bundled model, dictionary, and library licences.

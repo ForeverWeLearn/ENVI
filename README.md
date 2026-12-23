@@ -46,7 +46,7 @@ This app do "lookup" 👀, NOT "translate".
 
 This app run a machine learning model for text recognize, that one pretty small. Still... it's AI you know.
 
-This app consume ~60 MB RAM when IDLE, ~90 MB at peak ☹️
+This app consume ~24 MB RAM when IDLE, ~90 MB at peak ☹️
 
 &nbsp;
 

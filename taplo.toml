@@ -1,0 +1,6 @@
+include = ["*.toml", ".cargo/config.toml"]
+
+
+[formatting]
+align_entries = true
+reorder_keys  = true

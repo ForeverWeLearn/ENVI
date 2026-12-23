@@ -60,14 +60,14 @@ impl SpacingMetrics {
     fn from_spacing(spacing: Spacing) -> Self {
         match spacing {
             Spacing::Compact => Self {
-                padding: 10.0,
+                padding: 8.0,
                 headword_gap: 2.0,
                 pronunciation_gap: 3.0,
                 pos_gap: 2.0,
                 sense_gap: 2.0,
                 example_gap: 2.0,
                 note_gap: 2.0,
-                divider_gap: 6.0,
+                divider_gap: 8.0,
             },
             Spacing::Comfortable => Self {
                 padding: 16.0,
@@ -77,7 +77,7 @@ impl SpacingMetrics {
                 sense_gap: 6.0,
                 example_gap: 6.0,
                 note_gap: 6.0,
-                divider_gap: 12.0,
+                divider_gap: 16.0,
             },
             Spacing::Spacious => Self {
                 padding: 24.0,
@@ -87,7 +87,7 @@ impl SpacingMetrics {
                 sense_gap: 9.0,
                 example_gap: 9.0,
                 note_gap: 9.0,
-                divider_gap: 18.0,
+                divider_gap: 24.0,
             },
         }
     }
@@ -207,7 +207,7 @@ impl ThemePalette {
     fn current() -> Self {
         if system_uses_dark_theme() {
             Self {
-                bg: rgba(0x1E, 0x1E, 0x2E, 0.97),          // Base
+                bg: rgba(0x1E, 0x1E, 0x2E, 1.0),           // Base
                 border: rgba(0x45, 0x47, 0x5A, 1.0),       // Surface 1
                 divider: rgba(0x31, 0x32, 0x44, 1.0),      // Surface 0
                 text_primary: rgba(0xCD, 0xD6, 0xF4, 1.0), // Text
@@ -219,7 +219,7 @@ impl ThemePalette {
             }
         } else {
             Self {
-                bg: rgba(0xEF, 0xF1, 0xF5, 0.98),          // Base
+                bg: rgba(0xEF, 0xF1, 0xF5, 1.0),           // Base
                 border: rgba(0xBC, 0xC0, 0xCC, 1.0),       // Surface 1
                 divider: rgba(0xCC, 0xD0, 0xDA, 1.0),      // Surface 0
                 text_primary: rgba(0x4C, 0x4F, 0x69, 1.0), // Text
@@ -878,8 +878,8 @@ impl PopupWindow {
             };
             let rounded = D2D1_ROUNDED_RECT {
                 rect: card_rect,
-                radiusX: 6.0,
-                radiusY: 6.0,
+                radiusX: 0.0,
+                radiusY: 0.0,
             };
             self.dc_rt.FillRoundedRectangle(&rounded, &bg_brush);
             self.dc_rt

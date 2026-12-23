@@ -7,6 +7,9 @@ license     = "GPL-3.0-or-later"
 name        = "envi"
 version     = "0.1.0"
 
+[package.metadata.winresource]
+OriginalFilename = "envi.exe"
+
 [features]
 default  = []
 portable = []

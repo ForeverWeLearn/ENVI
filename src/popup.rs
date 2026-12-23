@@ -61,33 +61,33 @@ impl SpacingMetrics {
         match spacing {
             Spacing::Compact => Self {
                 padding: 10.0,
-                headword_gap: 1.0,
+                headword_gap: 2.0,
                 pronunciation_gap: 3.0,
                 pos_gap: 2.0,
                 sense_gap: 2.0,
                 example_gap: 2.0,
                 note_gap: 2.0,
-                divider_gap: 5.0,
+                divider_gap: 6.0,
             },
             Spacing::Comfortable => Self {
-                padding: 14.0,
-                headword_gap: 2.0,
-                pronunciation_gap: 6.0,
-                pos_gap: 3.0,
-                sense_gap: 4.0,
-                example_gap: 4.0,
-                note_gap: 4.0,
-                divider_gap: 8.0,
-            },
-            Spacing::Spacious => Self {
-                padding: 18.0,
+                padding: 16.0,
                 headword_gap: 4.0,
                 pronunciation_gap: 9.0,
-                pos_gap: 5.0,
-                sense_gap: 7.0,
+                pos_gap: 6.0,
+                sense_gap: 6.0,
                 example_gap: 6.0,
                 note_gap: 6.0,
                 divider_gap: 12.0,
+            },
+            Spacing::Spacious => Self {
+                padding: 24.0,
+                headword_gap: 6.0,
+                pronunciation_gap: 16.0,
+                pos_gap: 9.0,
+                sense_gap: 9.0,
+                example_gap: 9.0,
+                note_gap: 9.0,
+                divider_gap: 18.0,
             },
         }
     }
@@ -112,8 +112,8 @@ struct HighlightStyle {
 impl Default for HighlightStyle {
     fn default() -> Self {
         Self {
-            bg: rgba(0x22, 0xC5, 0x5E, 0.22),
-            border: rgba(0x16, 0xA3, 0x4A, 0.85),
+            bg: rgba(0xCB, 0xA6, 0xF7, 0.22),
+            border: rgba(0xCB, 0xA6, 0xF7, 0.85),
         }
     }
 }
@@ -207,27 +207,27 @@ impl ThemePalette {
     fn current() -> Self {
         if system_uses_dark_theme() {
             Self {
-                bg: rgba(0x1E, 0x20, 0x26, 0.97),
-                border: rgba(0x3B, 0x40, 0x4E, 1.0),
-                divider: rgba(0x2F, 0x34, 0x41, 1.0),
-                text_primary: rgba(0xF1, 0xF3, 0xF7, 1.0),
-                text_muted: rgba(0x9C, 0xA3, 0xAF, 1.0),
-                accent: rgba(0x38, 0xBD, 0xF8, 1.0),
-                pos_text: rgba(0x6E, 0xE7, 0xB7, 1.0),
-                example_text: rgba(0xA7, 0xB0, 0xC0, 1.0),
-                scrollbar: rgba(0x64, 0x74, 0x8B, 0.65),
+                bg: rgba(0x1E, 0x1E, 0x2E, 0.97),          // Base
+                border: rgba(0x45, 0x47, 0x5A, 1.0),       // Surface 1
+                divider: rgba(0x31, 0x32, 0x44, 1.0),      // Surface 0
+                text_primary: rgba(0xCD, 0xD6, 0xF4, 1.0), // Text
+                text_muted: rgba(0xA6, 0xAD, 0xC8, 1.0),   // Subtext 0
+                accent: rgba(0xCB, 0xA6, 0xF7, 1.0),       // Mauve
+                pos_text: rgba(0xA6, 0xE3, 0xA1, 1.0),     // Green
+                example_text: rgba(0xBA, 0xC2, 0xDE, 1.0), // Subtext 1
+                scrollbar: rgba(0x58, 0x5B, 0x70, 0.65),   // Surface 2
             }
         } else {
             Self {
-                bg: rgba(0xFF, 0xFF, 0xFF, 0.98),
-                border: rgba(0xD4, 0xD8, 0xE1, 1.0),
-                divider: rgba(0xEA, 0xED, 0xF2, 1.0),
-                text_primary: rgba(0x18, 0x1A, 0x20, 1.0),
-                text_muted: rgba(0x5E, 0x66, 0x75, 1.0),
-                accent: rgba(0x02, 0x84, 0xC7, 1.0),
-                pos_text: rgba(0x0F, 0x76, 0x6E, 1.0),
-                example_text: rgba(0x4B, 0x55, 0x63, 1.0),
-                scrollbar: rgba(0x94, 0xA3, 0xB8, 0.65),
+                bg: rgba(0xEF, 0xF1, 0xF5, 0.98),          // Base
+                border: rgba(0xBC, 0xC0, 0xCC, 1.0),       // Surface 1
+                divider: rgba(0xCC, 0xD0, 0xDA, 1.0),      // Surface 0
+                text_primary: rgba(0x4C, 0x4F, 0x69, 1.0), // Text
+                text_muted: rgba(0x6C, 0x6F, 0x85, 1.0),   // Subtext 0
+                accent: rgba(0x88, 0x39, 0xEF, 1.0),       // Mauve
+                pos_text: rgba(0x40, 0xA0, 0x2B, 1.0),     // Green
+                example_text: rgba(0x5C, 0x5F, 0x77, 1.0), // Subtext 1
+                scrollbar: rgba(0xAC, 0xB0, 0xBE, 0.65),   // Surface 2
             }
         }
     }
@@ -878,8 +878,8 @@ impl PopupWindow {
             };
             let rounded = D2D1_ROUNDED_RECT {
                 rect: card_rect,
-                radiusX: 10.0,
-                radiusY: 10.0,
+                radiusX: 6.0,
+                radiusY: 6.0,
             };
             self.dc_rt.FillRoundedRectangle(&rounded, &bg_brush);
             self.dc_rt

@@ -31,10 +31,10 @@ impl Default for AppConfig {
     fn default() -> Self {
         Self {
             hotkey: "Alt+Q".to_string(),
-            font_size: 13.5,
-            start_with_windows: false,
-            pronunciation: true,
-            examples: true,
+            font_size: 16.0,
+            start_with_windows: true,
+            pronunciation: false,
+            examples: false,
             spacing: Spacing::Comfortable,
         }
     }

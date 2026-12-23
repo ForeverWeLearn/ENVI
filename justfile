@@ -19,5 +19,4 @@ ci: fmt lint test
 
 # Build release binary + minimal NSIS installer
 installer:
-    @cargo build --release --bin envi
     @makensis "installer/envi.nsi"

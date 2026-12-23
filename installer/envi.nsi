@@ -77,8 +77,8 @@ Section "Install"
 
   SetOutPath "$INSTDIR\models"
   File "${ROOT_DIR}\models\ppocrv6_tiny_det_fp16.mnn"
-  File "${ROOT_DIR}\models\ppocrv6_small_rec_fp16.mnn"
-  File "${ROOT_DIR}\models\ppocrv6_small_keys.txt"
+  File "${ROOT_DIR}\models\ppocrv6_tiny_rec_fp16.mnn"
+  File "${ROOT_DIR}\models\ppocrv6_keys.txt"
 
 !if /FileExists "${ROOT_DIR}\dist\envi-lookup\licenses\APACHE-2.0-PaddleOCR.txt"
   SetOutPath "$INSTDIR\licenses"

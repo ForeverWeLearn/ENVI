@@ -1,14 +1,10 @@
-; Minimal NSIS installer for ENVI
-; Build with:
-;   makensis /DBG_IMAGE="path\to\bg.bmp" installer\envi.nsi
-; Or simply place a BMP file at installer\bg.bmp and run:
-;   makensis installer\envi.nsi
-
 !include "MUI2.nsh"
 
 !define APP_NAME "ENVI"
-!define APP_VERSION "0.1.0"
 !define APP_EXE "envi.exe"
+!define APP_VERSION "0.1.0"
+!define MUI_ICON "install.ico"
+!define MUI_UNICON "uninstall.ico"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
 
 !ifndef ROOT_DIR
@@ -16,13 +12,7 @@
 !endif
 
 !ifndef OUT_FILE
-  !define OUT_FILE "${ROOT_DIR}\dist\ENVI-${APP_VERSION}-setup.exe"
-!endif
-
-!ifndef BG_IMAGE
-  !if /FileExists "${__FILEDIR__}\bg.bmp"
-    !define BG_IMAGE "${__FILEDIR__}\bg.bmp"
-  !endif
+  !define OUT_FILE "${ROOT_DIR}\dist\ENVI Installer.exe"
 !endif
 
 Name "${APP_NAME} ${APP_VERSION}"
@@ -32,28 +22,10 @@ InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 
-; As few clicks as possible: single Install button, then auto-close
+; Single Install button, then auto-close
 AutoCloseWindow true
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
-
-; Optional custom background image via NSIS built-in BgImage plugin
-!ifdef BG_IMAGE
-  !define HAVE_BG_IMAGE
-!endif
-
-!ifdef HAVE_BG_IMAGE
-Function .onGUIInit
-  InitPluginsDir
-  File "/oname=$PLUGINSDIR\bg.bmp" "${BG_IMAGE}"
-  BgImage::SetBg /NOUNLOAD /FILLSCREEN "$PLUGINSDIR\bg.bmp"
-  BgImage::Redraw /NOUNLOAD
-FunctionEnd
-
-Function .onGUIEnd
-  BgImage::Destroy
-FunctionEnd
-!endif
 
 ; Single page with "Install" button (1 click total)
 !define MUI_DIRECTORYPAGE_TEXT_TOP "Click Install to set up ${APP_NAME}. It will close automatically when finished."

@@ -1,24 +1,15 @@
 # ENVI NSIS Installer
 
-Minimal per-user Windows installer (`RequestExecutionLevel user`, 1 click to install, auto-closes when finished and launches `envi.exe`).
-
-## Custom Background Image
-Place a `.bmp` image at `installer/bg.bmp` **or** pass it explicitly on the command line:
-
-```powershell
-makensis /DBG_IMAGE="D:\path\to\background.bmp" installer\envi.nsi
-```
-
-If no background image is provided, the installer builds cleanly without one.
+Minimal per-user Windows installer (1 click install, auto-closes when finished and launches `envi.exe`).
 
 ## Build
 ```powershell
-# 1. Install NSIS (if not already installed)
+# 1. Install NSIS
 scoop install nsis
 
 # 2. Build release binary
 cargo build --release --bin envi
 
-# 3. Build installer (outputs dist\ENVI-0.1.0-setup.exe)
+# 3. Build installer (outputs dist\ENVI-x.y.z-setup.exe)
 just installer
 ```

@@ -44,7 +44,9 @@ spacing = "comfortable" # compact | comfortable | spacious
 
 This app do "lookup" 👀, NOT "translate".
 
-This app run a machine learning model for text recognize, that one pretty small. Still... it's AI you know, consume ~120 MB RAM on average ☹️.
+This app run a machine learning model for text recognize, that one pretty small. Still... it's AI you know.
+
+This app consume ~60 MB RAM when IDLE, ~90 MB at peak ☹️
 
 &nbsp;
 

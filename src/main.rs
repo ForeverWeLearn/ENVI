@@ -4,18 +4,17 @@ use envi::capture::{
     CapturedCrop, capture_crop_around_cursor, current_cursor_pos, set_per_monitor_dpi_awareness,
 };
 use envi::config::{
-    AppConfig, append_log, config_path, crash_marker_path, gpu_cache_dir, load_or_create_config,
-    resolve_asset_path, save_config, set_start_with_windows, to_wide_null,
+    AppConfig, append_log, config_path, load_or_create_config, resolve_asset_path, save_config,
+    set_start_with_windows, to_wide_null,
 };
 use envi::dict::{Dictionary, LookupResult};
 use envi::hotkey::{parse_hotkey, register_lookup_hotkey, unregister_lookup_hotkey};
-use envi::ocr::{BackendChoice, OcrPipeline, OcrPipelineConfig, PickOutcome};
+use envi::ocr::{OcrPipeline, OcrPipelineConfig, PickOutcome};
 use envi::popup::{PopupWindow, WM_APP_CLOSE_POPUP, WM_APP_SCROLL_POPUP};
 use envi::tray::{
     MENU_ABOUT, MENU_EXIT, MENU_OPEN_CONFIG, MENU_PAUSE, MENU_START_WITH_WINDOWS, TrayIcon,
     WM_APP_TRAY, open_path_with_shell,
 };
-use ocr_rs::Backend;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -29,10 +28,9 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, HWND_MESSAGE, MB_ICONERROR,
-    MB_ICONINFORMATION, MB_OK, MSG, MessageBoxW, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND,
-    PostMessageW, PostQuitMessage, RegisterClassExW, TranslateMessage, WM_APP, WM_COMMAND,
-    WM_DESTROY, WM_DEVICECHANGE, WM_DISPLAYCHANGE, WM_HOTKEY, WM_LBUTTONDBLCLK, WM_POWERBROADCAST,
-    WM_RBUTTONUP, WNDCLASSEXW,
+    MB_ICONINFORMATION, MB_OK, MSG, MessageBoxW, PostMessageW, PostQuitMessage, RegisterClassExW,
+    TranslateMessage, WM_APP, WM_COMMAND, WM_DESTROY, WM_DISPLAYCHANGE, WM_HOTKEY,
+    WM_LBUTTONDBLCLK, WM_RBUTTONUP, WNDCLASSEXW,
 };
 use windows::core::{PCWSTR, w};
 
@@ -56,7 +54,6 @@ struct LookupOutput {
 
 enum WorkerMsg {
     Lookup(LookupJob),
-    RecreateSession,
     Shutdown,
 }
 
@@ -65,13 +62,11 @@ struct NoticePayload {
     title: String,
     body: String,
     is_warning: bool,
-    active_backend: Option<String>,
 }
 
 struct AppState {
     config: AppConfig,
     paused: bool,
-    active_backend_label: String,
     latest_seq: Arc<AtomicU64>,
     worker_tx: mpsc::Sender<WorkerMsg>,
     results_rx: Arc<Mutex<VecDeque<LookupOutput>>>,
@@ -182,7 +177,6 @@ fn main() {
         *cell.borrow_mut() = Some(AppState {
             config: cfg.clone(),
             paused: false,
-            active_backend_label: cfg.backend.clone(),
             latest_seq: Arc::clone(&latest_seq),
             worker_tx: worker_tx.clone(),
             results_rx: Arc::clone(&results_queue),
@@ -242,128 +236,56 @@ fn worker_loop(
     results_queue: Arc<Mutex<VecDeque<LookupOutput>>>,
     notices_queue: Arc<Mutex<VecDeque<NoticePayload>>>,
 ) {
-    let push_notice =
-        |title: &str, body: &str, is_warning: bool, active_backend: Option<String>| {
-            notices_queue.lock().unwrap().push_back(NoticePayload {
-                title: title.to_string(),
-                body: body.to_string(),
-                is_warning,
-                active_backend,
-            });
-            unsafe {
-                let _ = PostMessageW(
-                    HWND(host_hwnd_raw as *mut _),
-                    WM_APP_WORKER_NOTICE,
-                    WPARAM(0),
-                    LPARAM(0),
-                );
-            }
-        };
+    let push_notice = |title: &str, body: &str, is_warning: bool| {
+        notices_queue.lock().unwrap().push_back(NoticePayload {
+            title: title.to_string(),
+            body: body.to_string(),
+            is_warning,
+        });
+        unsafe {
+            let _ = PostMessageW(
+                HWND(host_hwnd_raw as *mut _),
+                WM_APP_WORKER_NOTICE,
+                WPARAM(0),
+                LPARAM(0),
+            );
+        }
+    };
 
     let dict = match Dictionary::open(&dict_path) {
         Ok(d) => d,
         Err(e) => {
             append_log(&format!("Failed to open dictionary: {e}"));
-            push_notice(
-                "ENVI",
-                &format!("Failed to open dictionary: {e}"),
-                true,
-                None,
-            );
+            push_notice("ENVI", &format!("Failed to open dictionary: {e}"), true);
             return;
         }
     };
 
-    let build_ocr_cfg = |backend_override: Option<BackendChoice>| {
-        let mut ocr_cfg = OcrPipelineConfig::with_defaults(&models_dir);
-        ocr_cfg.backend = backend_override.unwrap_or_else(|| cfg.backend_choice());
-        ocr_cfg.gpu_cache_dir = Some(gpu_cache_dir());
-        ocr_cfg.crash_marker_path = Some(crash_marker_path());
-        ocr_cfg
-    };
-
-    let mut pipeline = match OcrPipeline::load(build_ocr_cfg(None)) {
+    let pipeline = match OcrPipeline::load(OcrPipelineConfig::with_defaults(&models_dir)) {
         Ok(p) => {
-            let backend_name = p.active_backend().as_str().to_string();
-            if cfg.backend_choice() != BackendChoice::Cpu && p.active_backend() == Backend::CPU {
-                append_log("GPU OCR unavailable at startup; using CPU fallback.");
-                push_notice(
-                    "ENVI",
-                    "GPU OCR unavailable; running on CPU fallback.",
-                    true,
-                    Some(backend_name),
-                );
-            } else {
-                push_notice(
-                    "ENVI",
-                    &format!("Ready ({}, {}).", cfg.hotkey, backend_name),
-                    false,
-                    Some(backend_name),
-                );
-            }
+            push_notice("ENVI", &format!("Ready ({}).", cfg.hotkey), false);
             p
         }
         Err(e) => {
             append_log(&format!("OCR init failed: {e}"));
-            push_notice(
-                "ENVI",
-                &format!("Failed to load OCR models: {e}"),
-                true,
-                None,
-            );
+            push_notice("ENVI", &format!("Failed to load OCR models: {e}"), true);
             return;
         }
     };
 
-    let mut cpu_fallback_logged = pipeline.active_backend() == Backend::CPU;
-
     while let Ok(msg) = rx.recv() {
         match msg {
             WorkerMsg::Shutdown => break,
-            WorkerMsg::RecreateSession => {
-                let target_choice = if cpu_fallback_logged {
-                    Some(BackendChoice::Cpu)
-                } else {
-                    None
-                };
-                match OcrPipeline::load(build_ocr_cfg(target_choice)) {
-                    Ok(p) => {
-                        let name = p.active_backend().as_str().to_string();
-                        pipeline = p;
-                        push_notice(
-                            "ENVI",
-                            &format!("OCR session refreshed ({name})."),
-                            false,
-                            Some(name),
-                        );
-                    }
-                    Err(e) => {
-                        append_log(&format!("Session refresh failed, falling back to CPU: {e}"));
-                        if let Ok(p) = OcrPipeline::load(build_ocr_cfg(Some(BackendChoice::Cpu))) {
-                            pipeline = p;
-                            cpu_fallback_logged = true;
-                            push_notice(
-                                "ENVI",
-                                "GPU session lost; switched to CPU fallback.",
-                                true,
-                                Some("cpu".to_string()),
-                            );
-                        }
-                    }
-                }
-            }
             WorkerMsg::Lookup(job) => {
                 if job.seq != latest_seq.load(Ordering::Acquire) {
                     continue;
                 }
 
                 let mut active_crop = job.crop;
-                let mut picked = run_pick_with_fallback(
-                    &mut pipeline,
-                    &build_ocr_cfg,
-                    &mut cpu_fallback_logged,
-                    &push_notice,
-                    &active_crop,
+                let mut picked = pipeline.pick_word(
+                    &active_crop.image,
+                    active_crop.cursor_in_crop_x,
+                    active_crop.cursor_in_crop_y,
                     true,
                 );
 
@@ -373,12 +295,10 @@ fn worker_loop(
                         capture_crop_around_cursor(job.cursor_x, job.cursor_y, 900, 140)
                 {
                     active_crop = wider;
-                    picked = run_pick_with_fallback(
-                        &mut pipeline,
-                        &build_ocr_cfg,
-                        &mut cpu_fallback_logged,
-                        &push_notice,
-                        &active_crop,
+                    picked = pipeline.pick_word(
+                        &active_crop.image,
+                        active_crop.cursor_in_crop_x,
+                        active_crop.cursor_in_crop_y,
                         false,
                     );
                 }
@@ -433,54 +353,6 @@ fn worker_loop(
                 }
             }
         }
-    }
-}
-
-fn run_pick_with_fallback<F, N>(
-    pipeline: &mut OcrPipeline,
-    build_ocr_cfg: &F,
-    cpu_fallback_logged: &mut bool,
-    push_notice: &N,
-    crop: &CapturedCrop,
-    allow_edge_retry: bool,
-) -> Result<PickOutcome, ocr_rs::OcrError>
-where
-    F: Fn(Option<BackendChoice>) -> OcrPipelineConfig,
-    N: Fn(&str, &str, bool, Option<String>),
-{
-    let res = pipeline.pick_word(
-        &crop.image,
-        crop.cursor_in_crop_x,
-        crop.cursor_in_crop_y,
-        allow_edge_retry,
-    );
-    match res {
-        Ok(outcome) => Ok(outcome),
-        Err(err) if pipeline.active_backend() != Backend::CPU => {
-            if !*cpu_fallback_logged {
-                append_log(&format!(
-                    "GPU OCR inference failed ({err}); switching to CPU."
-                ));
-                *cpu_fallback_logged = true;
-                push_notice(
-                    "ENVI",
-                    "GPU OCR failed; switched to CPU fallback.",
-                    true,
-                    Some("cpu".to_string()),
-                );
-            }
-            if let Ok(cpu_pipe) = OcrPipeline::load(build_ocr_cfg(Some(BackendChoice::Cpu))) {
-                *pipeline = cpu_pipe;
-                return pipeline.pick_word(
-                    &crop.image,
-                    crop.cursor_in_crop_x,
-                    crop.cursor_in_crop_y,
-                    allow_edge_retry,
-                );
-            }
-            Err(err)
-        }
-        Err(err) => Err(err),
     }
 }
 
@@ -594,9 +466,6 @@ unsafe extern "system" fn host_wnd_proc(
             APP_STATE.with(|cell| {
                 if let Some(st) = cell.borrow_mut().as_mut() {
                     for n in notices {
-                        if let Some(b) = n.active_backend {
-                            st.active_backend_label = b;
-                        }
                         if n.is_warning {
                             st.tray.show_balloon(&n.title, &n.body, true);
                         }
@@ -622,25 +491,10 @@ unsafe extern "system" fn host_wnd_proc(
             handle_menu_command(hwnd, cmd);
             LRESULT(0)
         }
-        WM_POWERBROADCAST => {
-            let ev = wparam.0 as u32;
-            if ev == PBT_APMRESUMESUSPEND || ev == PBT_APMRESUMEAUTOMATIC {
-                APP_STATE.with(|cell| {
-                    if let Some(st) = cell.borrow_mut().as_mut() {
-                        st.popup.hide();
-                        let _ = st.worker_tx.send(WorkerMsg::RecreateSession);
-                    }
-                });
-            }
-            LRESULT(1)
-        }
-        WM_DISPLAYCHANGE | WM_DEVICECHANGE => {
+        WM_DISPLAYCHANGE => {
             APP_STATE.with(|cell| {
                 if let Some(st) = cell.borrow_mut().as_mut() {
                     st.popup.hide();
-                    if msg == WM_DEVICECHANGE {
-                        let _ = st.worker_tx.send(WorkerMsg::RecreateSession);
-                    }
                 }
             });
             unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
@@ -692,14 +546,13 @@ fn handle_menu_command(hwnd: HWND, cmd: usize) {
                     "ENVI v{}\n\
                      Offline English → Vietnamese hover dictionary\n\n\
                      Hotkey: {}\n\
-                     Active OCR backend: {}\n\n\
+                     OCR backend: CPU\n\n\
                      Licences:\n\
                      • ENVI: GPL-3.0-or-later\n\
                      • Dictionary: Free Vietnamese Dictionary Project (Hồ Ngọc Đức, GPL-2.0-or-later)\n\
                      • PP-OCRv6 models, MNN, ocr-rs: Apache-2.0",
                     env!("CARGO_PKG_VERSION"),
                     st.config.hotkey,
-                    st.active_backend_label
                 );
                 Some(("About ENVI".to_string(), text))
             }

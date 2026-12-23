@@ -1,4 +1,3 @@
-use crate::ocr::BackendChoice;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -12,7 +11,6 @@ use windows::core::PCWSTR;
 #[serde(default)]
 pub struct AppConfig {
     pub hotkey: String,
-    pub backend: String,
     pub font_size: f32,
     pub start_with_windows: bool,
 }
@@ -21,7 +19,6 @@ impl Default for AppConfig {
     fn default() -> Self {
         Self {
             hotkey: "Alt+Q".to_string(),
-            backend: "auto".to_string(),
             font_size: 13.5,
             start_with_windows: false,
         }
@@ -29,10 +26,6 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
-    pub fn backend_choice(&self) -> BackendChoice {
-        BackendChoice::from_str_lossy(&self.backend)
-    }
-
     pub fn clamped_font_size(&self) -> f32 {
         self.font_size.clamp(10.0, 24.0)
     }
@@ -63,14 +56,6 @@ pub fn exe_dir() -> PathBuf {
 
 pub fn config_path() -> PathBuf {
     appdata_dir().join("config.toml")
-}
-
-pub fn gpu_cache_dir() -> PathBuf {
-    localappdata_dir().join("gpu_cache")
-}
-
-pub fn crash_marker_path() -> PathBuf {
-    localappdata_dir().join("gpu_init.marker")
 }
 
 pub fn log_path() -> PathBuf {

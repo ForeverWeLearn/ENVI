@@ -3,47 +3,15 @@ use image::{DynamicImage, GenericImageView, Rgb, RgbImage};
 use imageproc::geometric_transformations::{Interpolation, Projection, warp_into};
 use imageproc::point::Point;
 use ocr_rs::{
-    Backend, DetModel, DetOptions, GpuMemoryMode, InferenceConfig, OcrError, PrecisionMode,
-    RecModel, RecOptions, TextBox,
+    Backend, DetModel, DetOptions, InferenceConfig, OcrError, RecModel, RecOptions, TextBox,
 };
 use std::path::{Path, PathBuf};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BackendChoice {
-    Auto,
-    OpenCL,
-    Vulkan,
-    Cpu,
-}
-
-impl BackendChoice {
-    pub fn from_str_lossy(s: &str) -> Self {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "opencl" => Self::OpenCL,
-            "vulkan" => Self::Vulkan,
-            "cpu" => Self::Cpu,
-            _ => Self::Auto,
-        }
-    }
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Auto => "auto",
-            Self::OpenCL => "opencl",
-            Self::Vulkan => "vulkan",
-            Self::Cpu => "cpu",
-        }
-    }
-}
 
 #[derive(Debug, Clone)]
 pub struct OcrPipelineConfig {
     pub det_model_path: PathBuf,
     pub rec_model_path: PathBuf,
     pub keys_path: PathBuf,
-    pub backend: BackendChoice,
-    pub gpu_cache_dir: Option<PathBuf>,
-    pub crash_marker_path: Option<PathBuf>,
     pub upscale_2x: bool,
     pub fixed_pad_width: u32,
     pub fixed_pad_height: u32,
@@ -74,9 +42,6 @@ impl OcrPipelineConfig {
             det_model_path,
             rec_model_path,
             keys_path,
-            backend: BackendChoice::Auto,
-            gpu_cache_dir: None,
-            crash_marker_path: None,
             upscale_2x: true,
             fixed_pad_width: 1024,
             fixed_pad_height: 256,
@@ -87,81 +52,35 @@ impl OcrPipelineConfig {
 pub struct OcrPipeline {
     det: DetModel,
     rec: RecModel,
-    active_backend: Backend,
     config: OcrPipelineConfig,
 }
 
 impl OcrPipeline {
     pub fn load(config: OcrPipelineConfig) -> Result<Self, OcrError> {
-        let candidates = resolve_backend_candidates(&config);
-        let mut last_err: Option<OcrError> = None;
+        let inf_cfg = InferenceConfig::new()
+            .with_backend(Backend::CPU)
+            .with_threads(4);
 
-        for backend in candidates {
-            let mut marker_guard = None;
-            if backend != Backend::CPU
-                && let Some(marker) = &config.crash_marker_path
-            {
-                if let Some(parent) = marker.parent() {
-                    let _ = std::fs::create_dir_all(parent);
-                }
-                let _ = std::fs::write(marker, backend.as_str());
-                marker_guard = Some(marker.clone());
-            }
+        let mut det_opts = DetOptions::fast()
+            .with_max_side_len(1280)
+            .with_box_threshold(0.4)
+            .with_score_threshold(0.2)
+            .with_box_border(5);
+        det_opts.unclip_ratio = 1.4;
 
-            let inf_cfg = build_inference_config(backend, &config);
-            let mut det_opts = DetOptions::fast()
-                .with_max_side_len(1280)
-                .with_box_threshold(0.4)
-                .with_score_threshold(0.2)
-                .with_box_border(5);
-            det_opts.unclip_ratio = 1.4;
+        let det = DetModel::from_file(&config.det_model_path, Some(inf_cfg.clone()))?
+            .with_options(det_opts);
+        let rec = RecModel::from_file(&config.rec_model_path, &config.keys_path, Some(inf_cfg))?
+            .with_options(
+                RecOptions::default()
+                    .with_batch(false)
+                    .with_min_score(0.1)
+                    .with_punct_min_score(0.05),
+            );
 
-            match (
-                DetModel::from_file(&config.det_model_path, Some(inf_cfg.clone())),
-                RecModel::from_file(&config.rec_model_path, &config.keys_path, Some(inf_cfg)),
-            ) {
-                (Ok(det), Ok(rec)) => {
-                    let det = det.with_options(det_opts);
-                    let rec = rec.with_options(
-                        RecOptions::default()
-                            .with_batch(false)
-                            .with_min_score(0.1)
-                            .with_punct_min_score(0.05),
-                    );
-                    let pipeline = Self {
-                        det,
-                        rec,
-                        active_backend: backend,
-                        config: config.clone(),
-                    };
-                    // Warm up on a fixed-size synthetic image so GPU kernels compile once at startup.
-                    if let Err(err) = pipeline.warmup() {
-                        last_err = Some(err);
-                        if let Some(m) = marker_guard {
-                            let _ = std::fs::remove_file(m);
-                        }
-                        continue;
-                    }
-                    if let Some(m) = marker_guard {
-                        let _ = std::fs::remove_file(m);
-                    }
-                    return Ok(pipeline);
-                }
-                (Err(e), _) | (_, Err(e)) => {
-                    if let Some(m) = marker_guard {
-                        let _ = std::fs::remove_file(m);
-                    }
-                    last_err = Some(e);
-                }
-            }
-        }
-
-        Err(last_err
-            .unwrap_or_else(|| OcrError::InvalidParameter("no available OCR backend".to_string())))
-    }
-
-    pub fn active_backend(&self) -> Backend {
-        self.active_backend
+        let pipeline = Self { det, rec, config };
+        pipeline.warmup()?;
+        Ok(pipeline)
     }
 
     pub fn config(&self) -> &OcrPipelineConfig {
@@ -262,64 +181,6 @@ pub enum PickOutcome {
     Word(PickedWord),
     NeedsWiderCapture,
     NoText,
-}
-
-fn resolve_backend_candidates(config: &OcrPipelineConfig) -> Vec<Backend> {
-    let crash_marker_present = config
-        .crash_marker_path
-        .as_ref()
-        .is_some_and(|p| p.exists());
-
-    match config.backend {
-        BackendChoice::Cpu => vec![Backend::CPU],
-        BackendChoice::Vulkan => {
-            if Backend::Vulkan.is_available() {
-                vec![Backend::Vulkan, Backend::CPU]
-            } else {
-                vec![Backend::CPU]
-            }
-        }
-        BackendChoice::OpenCL => {
-            if Backend::OpenCL.is_available() {
-                vec![Backend::OpenCL, Backend::CPU]
-            } else {
-                vec![Backend::CPU]
-            }
-        }
-        BackendChoice::Auto => {
-            if crash_marker_present {
-                // Previous GPU startup crashed; start safely on CPU and remove marker.
-                if let Some(m) = &config.crash_marker_path {
-                    let _ = std::fs::remove_file(m);
-                }
-                vec![Backend::CPU]
-            } else if Backend::OpenCL.is_available() {
-                vec![Backend::OpenCL, Backend::CPU]
-            } else {
-                vec![Backend::CPU]
-            }
-        }
-    }
-}
-
-fn build_inference_config(backend: Backend, config: &OcrPipelineConfig) -> InferenceConfig {
-    let mut inf = InferenceConfig::new()
-        .with_backend(backend)
-        .with_gpu_memory_mode(GpuMemoryMode::Buffer)
-        .with_threads(4);
-
-    if backend == Backend::Vulkan {
-        inf = inf.with_precision(PrecisionMode::High);
-    }
-
-    if backend != Backend::CPU
-        && let Some(dir) = &config.gpu_cache_dir
-    {
-        let sub = dir.join(backend.as_str());
-        let _ = std::fs::create_dir_all(&sub);
-        inf = inf.with_gpu_cache_dir(sub);
-    }
-    inf
 }
 
 fn pad_to_fixed(img: &DynamicImage, target_w: u32, target_h: u32) -> DynamicImage {

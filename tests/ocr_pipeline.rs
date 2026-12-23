@@ -37,7 +37,6 @@ fn load_manifest(dir: &Path) -> Vec<FixtureCase> {
 fn run_suite(upscale_2x: bool) -> (usize, usize) {
     let mut cfg = OcrPipelineConfig::with_defaults(Path::new("models"));
     cfg.upscale_2x = upscale_2x;
-    cfg.gpu_cache_dir = Some(PathBuf::from("target/gpu_cache"));
 
     let pipeline = OcrPipeline::load(cfg).expect("failed to load OcrPipeline");
     let cases = load_manifest(Path::new("tests/fixtures"));
@@ -85,8 +84,7 @@ fn run_suite(upscale_2x: bool) -> (usize, usize) {
     let p95 = times[((times.len() as f64 - 1.0) * 0.95).round() as usize];
     let pct = (passed as f64 / cases.len() as f64) * 100.0;
     println!(
-        "upscale_2x={upscale_2x} (backend={:?}): {passed}/{} ({pct:.1}%), p50={p50:?}, p95={p95:?}",
-        pipeline.active_backend(),
+        "upscale_2x={upscale_2x} (CPU): {passed}/{} ({pct:.1}%), p50={p50:?}, p95={p95:?}",
         cases.len()
     );
     for f in &failures {
@@ -105,7 +103,6 @@ fn test_ocr_pipeline_fixture_accuracy() {
     tiny_cfg.rec_model_path = PathBuf::from("models/ppocrv6_tiny_rec_fp16.mnn");
     tiny_cfg.keys_path = PathBuf::from("models/ppocrv6_keys.txt");
     tiny_cfg.upscale_2x = false;
-    tiny_cfg.gpu_cache_dir = Some(PathBuf::from("target/gpu_cache"));
     if let Ok(tiny_pipe) = OcrPipeline::load(tiny_cfg) {
         let cases = load_manifest(Path::new("tests/fixtures"));
         let mut tiny_pass = 0usize;
@@ -133,8 +130,7 @@ fn test_ocr_pipeline_fixture_accuracy() {
 
 #[test]
 fn test_edge_touching_triggers_wider_capture() {
-    let mut cfg = OcrPipelineConfig::with_defaults(Path::new("models"));
-    cfg.gpu_cache_dir = Some(PathBuf::from("target/gpu_cache"));
+    let cfg = OcrPipelineConfig::with_defaults(Path::new("models"));
     let pipeline = OcrPipeline::load(cfg).expect("failed to load OcrPipeline");
 
     // Crop the left 120px of browser_light_11.png so the line touches the right edge

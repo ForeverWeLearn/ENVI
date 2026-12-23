@@ -7,19 +7,16 @@ name        = "envi"
 version     = "0.1.0"
 
 [dependencies]
-flate2 = "1"
-fst = "0.4"
-image = "0.25"
-imageproc = "0.25"
-memmap2 = "0.9"
-ocr-rs = { git = "https://github.com/zibo-chen/ocr-rs", rev = "664a945953e46186b37203fa4902a20d60a32809", features = [
-  "vulkan",
-  "opencl",
-] }
-serde = { version = "1", features = ["derive"] }
-toml = "0.8"
+flate2                = "1"
+fst                   = "0.4"
+image                 = "0.25"
+imageproc             = "0.25"
+memmap2               = "0.9"
+ocr-rs                = { git = "https://github.com/zibo-chen/ocr-rs", rev = "664a945953e46186b37203fa4902a20d60a32809" }
+serde                 = { version = "1", features = ["derive"] }
+toml                  = "0.8"
 unicode-normalization = "0.1"
-zstd = "0.13"
+zstd                  = "0.13"
 
 [dependencies.windows]
 features = [

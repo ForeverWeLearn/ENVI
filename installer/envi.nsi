@@ -2,7 +2,7 @@
 
 !define APP_NAME "ENVI"
 !define APP_EXE "envi.exe"
-!define APP_VERSION "0.1.0"
+!define APP_VERSION "1.0.0"
 !define MUI_ICON "install.ico"
 !define MUI_UNICON "uninstall.ico"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"

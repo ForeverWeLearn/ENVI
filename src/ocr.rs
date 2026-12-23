@@ -83,6 +83,37 @@ impl OcrPipeline {
         Ok(pipeline)
     }
 
+    pub fn load_from_bytes(
+        det_bytes: &[u8],
+        rec_bytes: &[u8],
+        keys_bytes: &[u8],
+        config: OcrPipelineConfig,
+    ) -> Result<Self, OcrError> {
+        let inf_cfg = InferenceConfig::new()
+            .with_backend(Backend::CPU)
+            .with_threads(4);
+
+        let mut det_opts = DetOptions::fast()
+            .with_max_side_len(1280)
+            .with_box_threshold(0.4)
+            .with_score_threshold(0.2)
+            .with_box_border(5);
+        det_opts.unclip_ratio = 1.4;
+
+        let det = DetModel::from_bytes(det_bytes, Some(inf_cfg.clone()))?.with_options(det_opts);
+        let rec = RecModel::from_bytes_with_charset(rec_bytes, keys_bytes, Some(inf_cfg))?
+            .with_options(
+                RecOptions::default()
+                    .with_batch(false)
+                    .with_min_score(0.1)
+                    .with_punct_min_score(0.05),
+            );
+
+        let pipeline = Self { det, rec, config };
+        pipeline.warmup()?;
+        Ok(pipeline)
+    }
+
     pub fn config(&self) -> &OcrPipelineConfig {
         &self.config
     }

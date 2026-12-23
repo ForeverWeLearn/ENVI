@@ -109,6 +109,7 @@ fn main() {
     let dict_path = resolve_asset_path("data/dict.envi");
     let models_dir = resolve_asset_path("models");
 
+    #[cfg(not(feature = "portable"))]
     if !dict_path.exists() {
         show_fatal_error(&format!(
             "Dictionary file not found:\n{}\n\nRun build_dict or place dict.envi in data/.",
@@ -260,6 +261,23 @@ fn worker_loop(
         }
     };
 
+    #[cfg(feature = "portable")]
+    let dict = {
+        let _ = &dict_path;
+        match Dictionary::from_bytes(include_bytes!("../data/dict.envi")) {
+            Ok(d) => d,
+            Err(e) => {
+                append_log(&format!("Failed to load embedded dictionary: {e}"));
+                push_notice(
+                    "ENVI",
+                    &format!("Failed to load embedded dictionary: {e}"),
+                    true,
+                );
+                return;
+            }
+        }
+    };
+    #[cfg(not(feature = "portable"))]
     let dict = match Dictionary::open(&dict_path) {
         Ok(d) => d,
         Err(e) => {
@@ -269,6 +287,24 @@ fn worker_loop(
         }
     };
 
+    #[cfg(feature = "portable")]
+    let pipeline = match OcrPipeline::load_from_bytes(
+        include_bytes!("../models/ppocrv6_tiny_det_fp16.mnn"),
+        include_bytes!("../models/ppocrv6_small_rec_fp16.mnn"),
+        include_bytes!("../models/ppocrv6_small_keys.txt"),
+        OcrPipelineConfig::with_defaults(&models_dir),
+    ) {
+        Ok(p) => {
+            push_notice("ENVI", &format!("Ready ({}).", cfg.hotkey), false);
+            p
+        }
+        Err(e) => {
+            append_log(&format!("OCR init failed: {e}"));
+            push_notice("ENVI", &format!("Failed to load OCR models: {e}"), true);
+            return;
+        }
+    };
+    #[cfg(not(feature = "portable"))]
     let pipeline = match OcrPipeline::load(OcrPipelineConfig::with_defaults(&models_dir)) {
         Ok(p) => {
             push_notice("ENVI", &format!("Ready ({}).", cfg.hotkey), false);

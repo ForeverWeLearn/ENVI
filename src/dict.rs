@@ -425,8 +425,22 @@ struct BlockMeta {
     uncompressed_len: u32,
 }
 
+enum DictStorage {
+    Mapped(Mmap),
+    Embedded(&'static [u8]),
+}
+
+impl DictStorage {
+    fn as_bytes(&self) -> &[u8] {
+        match self {
+            Self::Mapped(m) => m.as_ref(),
+            Self::Embedded(b) => b,
+        }
+    }
+}
+
 pub struct Dictionary {
-    mmap: Mmap,
+    storage: DictStorage,
     fst_range: (usize, usize),
     blocks: Vec<BlockMeta>,
 }
@@ -435,31 +449,40 @@ impl Dictionary {
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         let file = File::open(path)?;
         let mmap = unsafe { Mmap::map(&file)? };
-        if mmap.len() < 32 {
+        Self::from_storage(DictStorage::Mapped(mmap))
+    }
+
+    pub fn from_bytes(bytes: &'static [u8]) -> io::Result<Self> {
+        Self::from_storage(DictStorage::Embedded(bytes))
+    }
+
+    fn from_storage(storage: DictStorage) -> io::Result<Self> {
+        let data = storage.as_bytes();
+        if data.len() < 32 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "dictionary file too small",
             ));
         }
-        if &mmap[0..8] != DICT_MAGIC {
+        if &data[0..8] != DICT_MAGIC {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "invalid dictionary magic",
             ));
         }
-        let version = u32::from_le_bytes(mmap[8..12].try_into().unwrap());
+        let version = u32::from_le_bytes(data[8..12].try_into().unwrap());
         if version != DICT_VERSION {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!("unsupported dictionary version {version}"),
             ));
         }
-        let fst_offset = u64::from_le_bytes(mmap[12..20].try_into().unwrap()) as usize;
-        let fst_len = u64::from_le_bytes(mmap[20..28].try_into().unwrap()) as usize;
-        let blocks_table_offset = u64::from_le_bytes(mmap[28..36].try_into().unwrap()) as usize;
-        let num_blocks = u32::from_le_bytes(mmap[36..40].try_into().unwrap()) as usize;
+        let fst_offset = u64::from_le_bytes(data[12..20].try_into().unwrap()) as usize;
+        let fst_len = u64::from_le_bytes(data[20..28].try_into().unwrap()) as usize;
+        let blocks_table_offset = u64::from_le_bytes(data[28..36].try_into().unwrap()) as usize;
+        let num_blocks = u32::from_le_bytes(data[36..40].try_into().unwrap()) as usize;
 
-        if fst_offset + fst_len > mmap.len() || blocks_table_offset + num_blocks * 16 > mmap.len() {
+        if fst_offset + fst_len > data.len() || blocks_table_offset + num_blocks * 16 > data.len() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "corrupted dictionary header",
@@ -467,17 +490,17 @@ impl Dictionary {
         }
 
         // Validate FST header eagerly
-        let _ = Map::new(&mmap[fst_offset..fst_offset + fst_len])
+        let _ = Map::new(&data[fst_offset..fst_offset + fst_len])
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
 
         let mut blocks = Vec::with_capacity(num_blocks);
         for i in 0..num_blocks {
             let base = blocks_table_offset + i * 16;
-            let offset = u64::from_le_bytes(mmap[base..base + 8].try_into().unwrap());
-            let compressed_len = u32::from_le_bytes(mmap[base + 8..base + 12].try_into().unwrap());
+            let offset = u64::from_le_bytes(data[base..base + 8].try_into().unwrap());
+            let compressed_len = u32::from_le_bytes(data[base + 8..base + 12].try_into().unwrap());
             let uncompressed_len =
-                u32::from_le_bytes(mmap[base + 12..base + 16].try_into().unwrap());
-            if offset as usize + compressed_len as usize > mmap.len() {
+                u32::from_le_bytes(data[base + 12..base + 16].try_into().unwrap());
+            if offset as usize + compressed_len as usize > data.len() {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
                     "block out of bounds",
@@ -491,14 +514,15 @@ impl Dictionary {
         }
 
         Ok(Self {
-            mmap,
+            storage,
             fst_range: (fst_offset, fst_offset + fst_len),
             blocks,
         })
     }
 
     fn fst(&self) -> Map<&[u8]> {
-        Map::new(&self.mmap[self.fst_range.0..self.fst_range.1]).expect("FST validated on open")
+        Map::new(&self.storage.as_bytes()[self.fst_range.0..self.fst_range.1])
+            .expect("FST validated on open")
     }
 
     pub fn contains_key(&self, normalized_key: &str) -> bool {
@@ -512,7 +536,7 @@ impl Dictionary {
         let meta = *self.blocks.get(block_idx)?;
         let start = meta.offset as usize;
         let end = start + meta.compressed_len as usize;
-        let compressed = &self.mmap[start..end];
+        let compressed = &self.storage.as_bytes()[start..end];
 
         let mut decompressed = Vec::with_capacity(meta.uncompressed_len as usize);
         let mut decoder = zstd::stream::read::Decoder::new(compressed).ok()?;

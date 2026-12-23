@@ -17,6 +17,11 @@ test:
 # Format + Lint + Test
 ci: fmt lint test
 
-# Build release binary + minimal NSIS installer
+# Build minimal NSIS installer
 installer:
+    @cargo build --release --bin envi
     @makensis "installer/envi.nsi"
+
+# Build single-file portable executable (embeds dict and models)
+portable:
+    @cargo build --release --bin envi --features portable

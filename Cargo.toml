@@ -6,6 +6,10 @@ license     = "GPL-3.0-or-later"
 name        = "envi"
 version     = "0.1.0"
 
+[features]
+default  = []
+portable = []
+
 [dependencies]
 flate2                = "1"
 fst                   = "0.4"

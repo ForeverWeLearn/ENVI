@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ENVI – Offline EN-VI Screen Lookup</title>
+    <meta
+      name="description"
+      content="Offline English to Vietnamese screen dictionary for Windows. Point at a word, press Alt+Q, read the meaning, close."
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="data:image/png;base64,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"
+    />
+    <style>
+      :root {
+        --bg: #fafafa;
+        --fg: #111111;
+        --muted: #666666;
+        --border: #d9d9d9;
+        --surface: #f2f2f2;
+        --btn-hover: #2a2a2a;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111111;
+          --fg: #fafafa;
+          --muted: #999999;
+          --border: #2c2c2c;
+          --surface: #181818;
+          --btn-hover: #e0e0e0;
+        }
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--fg);
+        font-family:
+          "Segoe UI",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .shell {
+        width: 100%;
+        max-width: 1080px;
+        height: 100%;
+        margin: 0 auto;
+        padding: 0 32px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Top bar */
+      header {
+        height: 64px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--fg);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+      }
+
+      .brand-mark {
+        width: 24px;
+        height: 24px;
+        display: block;
+        user-select: none;
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        font-size: 13px;
+      }
+
+      nav a,
+      nav span {
+        color: var(--muted);
+        text-decoration: none;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+
+      nav a:hover {
+        color: var(--fg);
+      }
+
+      /* Main split area */
+      main {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        align-items: center;
+        gap: 56px;
+      }
+
+      .intro {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      h1 {
+        font-size: clamp(44px, 6vw, 68px);
+        font-weight: 800;
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+        margin-bottom: 20px;
+      }
+
+      .tagline {
+        font-size: 16px;
+        line-height: 1.55;
+        color: var(--muted);
+        max-width: 34ch;
+        margin-bottom: 32px;
+      }
+
+      kbd {
+        display: inline-block;
+        padding: 1px 6px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--fg);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        vertical-align: baseline;
+      }
+
+      .download-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 15px 28px;
+        background: var(--fg);
+        color: var(--bg);
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        border: 1px solid var(--fg);
+        transition:
+          background-color 0.12s ease,
+          border-color 0.12s ease;
+      }
+
+      .download-btn:hover {
+        background: var(--btn-hover);
+        border-color: var(--btn-hover);
+      }
+
+      .download-btn:focus-visible {
+        outline: 2px solid var(--fg);
+        outline-offset: 3px;
+      }
+
+      .download-meta {
+        margin-top: 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* Single showcase screenshot slot */
+      .showcase {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      .showcase img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .showcase-placeholder {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+        user-select: none;
+      }
+
+      /* Bottom bar */
+      footer {
+        height: 52px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--border);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      footer a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+
+      footer a:hover {
+        color: var(--fg);
+      }
+
+      @media (max-width: 780px) {
+        .shell {
+          padding: 0 20px;
+        }
+
+        main {
+          grid-template-columns: 1fr;
+          gap: 28px;
+          align-content: center;
+        }
+
+        .tagline {
+          margin-bottom: 24px;
+        }
+
+        .showcase {
+          max-height: 36dvh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <a class="brand" href="./">
+          <img
+            class="brand-mark"
+            src="data:image/png;base64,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"
+            width="24"
+            height="24"
+            alt=""
+            aria-hidden="true"
+          />
+          <span>ENVI</span>
+        </a>
+        <nav>
+          <span>v1.0.0</span>
+          <a href="https://github.com/ForeverWeLearn/ENVI" target="_blank" rel="noopener noreferrer"
+            >GitHub</a
+          >
+        </nav>
+      </header>
+
+      <main>
+        <section class="intro">
+          <h1>ENVI</h1>
+          <p class="tagline">
+            Offline English → Vietnamese screen lookup for Windows. Point at a word, press
+            <kbd>Alt</kbd>+<kbd>Q</kbd>, read, close. Done.
+          </p>
+          <a
+            class="download-btn"
+            href="https://github.com/ForeverWeLearn/ENVI/releases/download/v1.0.0/ENVI-Installer.exe"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              aria-hidden="true"
+            >
+              <path d="M8 2v8M4.5 7L8 10.5 11.5 7M2.5 13.5h11" />
+            </svg>
+            <span>Download</span>
+          </a>
+          <div class="download-meta">ENVI-Installer.exe · 9.5 MB</div>
+        </section>
+
+        <div class="showcase">
+          <!-- Showcase image: replace the span below with <img src="screenshot.png" alt="ENVI popup screenshot"> -->
+          <img src="assets/imgs/screenshot.png" alt="ENVI popup screenshot" />
+        </div>
+      </main>
+
+      <footer>
+        <span>Rust · GPL-3.0-or-later</span>
+        <a
+          href="https://github.com/ForeverWeLearn/ENVI/releases"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Releases</a
+        >
+      </footer>
+    </div>
+  </body>
+</html>

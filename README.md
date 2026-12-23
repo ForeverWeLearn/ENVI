@@ -1,11 +1,17 @@
 > [!WARNING]
 > DISCLAIMER: THIS APP IS VIBE CODED 100%. IT ISN'T "MADE" BY ME.
 
+&nbsp;
+
+![ENVI](assets/imgs/screenshot.png)
+
 # ENVI
 
-Offline English → Vietnamese screen dictionary for Windows.
+English → Vietnamese
 
-Point at an English word, press **Alt+Q**, and read its Vietnamese definition in a popup.
+Offline - 10 MB
+
+Point at an English word, press **Alt+Q**, read its Vietnamese definition.
 
 ## Features
 

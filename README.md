@@ -11,6 +11,8 @@ English → Vietnamese
 
 Offline - 10 MB
 
+[![Download](https://shields.io)](https://github.com/ForeverWeLearn/ENVI/releases/download/v1.0.0/ENVI-Installer.exe)
+
 Point at an English word, press **Alt+Q**, read its Vietnamese definition.
 
 ## Features

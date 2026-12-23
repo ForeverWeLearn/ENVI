@@ -129,13 +129,12 @@ pub fn parse_stardict_entry(headword: &str, raw_body: &str) -> DictEntry {
             if rest.starts_with("Chuyên ngành") || rest.starts_with("Lĩnh vực") {
                 flush_section(&mut current_pos, &mut current_senses, &mut sections);
                 current_pos = Some(rest.to_string());
-            } else if pronunciation.is_none() {
-                if let Some(slash_start) = rest.find('/') {
-                    if let Some(slash_end_rel) = rest[slash_start + 1..].find('/') {
-                        let ipa = &rest[slash_start..=slash_start + 1 + slash_end_rel];
-                        pronunciation = Some(ipa.to_string());
-                    }
-                }
+            } else if pronunciation.is_none()
+                && let Some(slash_start) = rest.find('/')
+                && let Some(slash_end_rel) = rest[slash_start + 1..].find('/')
+            {
+                let ipa = &rest[slash_start..=slash_start + 1 + slash_end_rel];
+                pronunciation = Some(ipa.to_string());
             }
         } else if let Some(rest) = line.strip_prefix('*') {
             flush_section(&mut current_pos, &mut current_senses, &mut sections);
@@ -526,13 +525,13 @@ impl Dictionary {
         let entry = self.get_exact(normalized_key)?;
         if let Some(target) = extract_cross_ref(&entry) {
             let norm_target = normalize_key(&target);
-            if norm_target != normalized_key {
-                if let Some(mut resolved) = self.get_exact(&norm_target) {
-                    if resolved.pronunciation.is_none() {
-                        resolved.pronunciation = entry.pronunciation;
-                    }
-                    return Some((norm_target, resolved));
+            if norm_target != normalized_key
+                && let Some(mut resolved) = self.get_exact(&norm_target)
+            {
+                if resolved.pronunciation.is_none() {
+                    resolved.pronunciation = entry.pronunciation;
                 }
+                return Some((norm_target, resolved));
             }
         }
         Some((normalized_key.to_string(), entry))
@@ -711,14 +710,15 @@ impl Dictionary {
 }
 
 fn extract_cross_ref(entry: &DictEntry) -> Option<String> {
-    if entry.sections.len() == 1 && entry.sections[0].senses.is_empty() {
-        if let Some(pos) = &entry.sections[0].pos {
-            let trimmed = pos.trim();
-            if let Some(rest) = trimmed.strip_prefix("xem ") {
-                let target = rest.split(['(', ',', ';']).next()?.trim();
-                if !target.is_empty() {
-                    return Some(target.to_string());
-                }
+    if entry.sections.len() == 1
+        && entry.sections[0].senses.is_empty()
+        && let Some(pos) = &entry.sections[0].pos
+    {
+        let trimmed = pos.trim();
+        if let Some(rest) = trimmed.strip_prefix("xem ") {
+            let target = rest.split(['(', ',', ';']).next()?.trim();
+            if !target.is_empty() {
+                return Some(target.to_string());
             }
         }
     }
@@ -784,21 +784,21 @@ pub fn candidate_lemmas(word: &str) -> Vec<String> {
     }
 
     // Suffix rules
-    if let Some(stem) = word.strip_suffix("ies") {
-        if stem.len() >= 2 {
-            push_unique(format!("{stem}y"));
-        }
+    if let Some(stem) = word.strip_suffix("ies")
+        && stem.len() >= 2
+    {
+        push_unique(format!("{stem}y"));
     }
-    if let Some(stem) = word.strip_suffix("ied") {
-        if stem.len() >= 2 {
-            push_unique(format!("{stem}y"));
-        }
+    if let Some(stem) = word.strip_suffix("ied")
+        && stem.len() >= 2
+    {
+        push_unique(format!("{stem}y"));
     }
-    if let Some(stem) = word.strip_suffix("ves") {
-        if stem.len() >= 2 {
-            push_unique(format!("{stem}f"));
-            push_unique(format!("{stem}fe"));
-        }
+    if let Some(stem) = word.strip_suffix("ves")
+        && stem.len() >= 2
+    {
+        push_unique(format!("{stem}f"));
+        push_unique(format!("{stem}fe"));
     }
     if let Some(stem) = word.strip_suffix("es") {
         if stem.ends_with("s")
@@ -813,17 +813,18 @@ pub fn candidate_lemmas(word: &str) -> Vec<String> {
         if let Some(s_stem) = word.strip_suffix('s') {
             push_unique(s_stem.to_string());
         }
-    } else if let Some(stem) = word.strip_suffix('s') {
-        if stem.len() >= 2 && !word.ends_with("ss") {
-            push_unique(stem.to_string());
-        }
+    } else if let Some(stem) = word.strip_suffix('s')
+        && stem.len() >= 2
+        && !word.ends_with("ss")
+    {
+        push_unique(stem.to_string());
     }
 
     if let Some(stem) = word.strip_suffix("ing") {
-        if let Some(y_stem) = stem.strip_suffix('y') {
-            if !y_stem.is_empty() {
-                push_unique(format!("{y_stem}ie"));
-            }
+        if let Some(y_stem) = stem.strip_suffix('y')
+            && !y_stem.is_empty()
+        {
+            push_unique(format!("{y_stem}ie"));
         }
         if stem.len() >= 3 {
             push_unique(stem.to_string());
@@ -834,13 +835,13 @@ pub fn candidate_lemmas(word: &str) -> Vec<String> {
         }
     }
 
-    if let Some(stem) = word.strip_suffix("ed") {
-        if stem.len() >= 2 {
-            push_unique(stem.to_string());
-            push_unique(format!("{stem}e"));
-            if let Some(undoubled) = strip_doubled_tail(stem) {
-                push_unique(undoubled);
-            }
+    if let Some(stem) = word.strip_suffix("ed")
+        && stem.len() >= 2
+    {
+        push_unique(stem.to_string());
+        push_unique(format!("{stem}e"));
+        if let Some(undoubled) = strip_doubled_tail(stem) {
+            push_unique(undoubled);
         }
     }
 
@@ -848,13 +849,13 @@ pub fn candidate_lemmas(word: &str) -> Vec<String> {
         if stem.len() >= 2 {
             push_unique(format!("{stem}y"));
         }
-    } else if let Some(stem) = word.strip_suffix("er") {
-        if stem.len() >= 2 {
-            push_unique(stem.to_string());
-            push_unique(format!("{stem}e"));
-            if let Some(undoubled) = strip_doubled_tail(stem) {
-                push_unique(undoubled);
-            }
+    } else if let Some(stem) = word.strip_suffix("er")
+        && stem.len() >= 2
+    {
+        push_unique(stem.to_string());
+        push_unique(format!("{stem}e"));
+        if let Some(undoubled) = strip_doubled_tail(stem) {
+            push_unique(undoubled);
         }
     }
 
@@ -862,13 +863,13 @@ pub fn candidate_lemmas(word: &str) -> Vec<String> {
         if stem.len() >= 2 {
             push_unique(format!("{stem}y"));
         }
-    } else if let Some(stem) = word.strip_suffix("est") {
-        if stem.len() >= 2 {
-            push_unique(stem.to_string());
-            push_unique(format!("{stem}e"));
-            if let Some(undoubled) = strip_doubled_tail(stem) {
-                push_unique(undoubled);
-            }
+    } else if let Some(stem) = word.strip_suffix("est")
+        && stem.len() >= 2
+    {
+        push_unique(stem.to_string());
+        push_unique(format!("{stem}e"));
+        if let Some(undoubled) = strip_doubled_tail(stem) {
+            push_unique(undoubled);
         }
     }
 
@@ -876,11 +877,11 @@ pub fn candidate_lemmas(word: &str) -> Vec<String> {
         if stem.len() >= 2 {
             push_unique(format!("{stem}y"));
         }
-    } else if let Some(stem) = word.strip_suffix("ly") {
-        if stem.len() >= 3 {
-            push_unique(stem.to_string());
-            push_unique(format!("{stem}le"));
-        }
+    } else if let Some(stem) = word.strip_suffix("ly")
+        && stem.len() >= 3
+    {
+        push_unique(stem.to_string());
+        push_unique(format!("{stem}le"));
     }
 
     out
@@ -1246,12 +1247,12 @@ mod tests {
 
     #[test]
     fn test_candidate_lemmas() {
-        assert!(candidate_lemmas("went").contains(&"go".to_string()));
-        assert!(candidate_lemmas("studies").contains(&"study".to_string()));
-        assert!(candidate_lemmas("running").contains(&"run".to_string()));
-        assert!(candidate_lemmas("making").contains(&"make".to_string()));
-        assert!(candidate_lemmas("stopped").contains(&"stop".to_string()));
-        assert!(candidate_lemmas("wolves").contains(&"wolf".to_string()));
+        assert!(candidate_lemmas("went").iter().any(|i| i == "go"));
+        assert!(candidate_lemmas("studies").iter().any(|i| i == "study"));
+        assert!(candidate_lemmas("running").iter().any(|i| i == "run"));
+        assert!(candidate_lemmas("making").iter().any(|i| i == "make"));
+        assert!(candidate_lemmas("stopped").iter().any(|i| i == "stop"));
+        assert!(candidate_lemmas("wolves").iter().any(|i| i == "wolf"));
     }
 
     #[test]
@@ -1265,7 +1266,11 @@ mod tests {
 
     #[test]
     fn test_ocr_confusion_variants() {
-        assert!(ocr_confusion_variants("rnachine").contains(&"machine".to_string()));
-        assert!(ocr_confusion_variants("c1oud").contains(&"cloud".to_string()));
+        assert!(
+            ocr_confusion_variants("rnachine")
+                .iter()
+                .any(|i| i == "machine")
+        );
+        assert!(ocr_confusion_variants("c1oud").iter().any(|i| i == "cloud"));
     }
 }

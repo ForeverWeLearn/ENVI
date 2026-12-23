@@ -78,10 +78,10 @@ pub fn log_path() -> PathBuf {
 }
 
 pub fn load_or_create_config(path: &Path) -> AppConfig {
-    if let Ok(content) = fs::read_to_string(path) {
-        if let Ok(cfg) = toml::from_str::<AppConfig>(&content) {
-            return cfg;
-        }
+    if let Ok(content) = fs::read_to_string(path)
+        && let Ok(cfg) = toml::from_str::<AppConfig>(&content)
+    {
+        return cfg;
     }
     let default_cfg = AppConfig::default();
     let _ = save_config(path, &default_cfg);

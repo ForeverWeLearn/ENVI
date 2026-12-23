@@ -98,14 +98,14 @@ impl OcrPipeline {
 
         for backend in candidates {
             let mut marker_guard = None;
-            if backend != Backend::CPU {
-                if let Some(marker) = &config.crash_marker_path {
-                    if let Some(parent) = marker.parent() {
-                        let _ = std::fs::create_dir_all(parent);
-                    }
-                    let _ = std::fs::write(marker, backend.as_str());
-                    marker_guard = Some(marker.clone());
+            if backend != Backend::CPU
+                && let Some(marker) = &config.crash_marker_path
+            {
+                if let Some(parent) = marker.parent() {
+                    let _ = std::fs::create_dir_all(parent);
                 }
+                let _ = std::fs::write(marker, backend.as_str());
+                marker_guard = Some(marker.clone());
             }
 
             let inf_cfg = build_inference_config(backend, &config);
@@ -312,12 +312,12 @@ fn build_inference_config(backend: Backend, config: &OcrPipelineConfig) -> Infer
         inf = inf.with_precision(PrecisionMode::High);
     }
 
-    if backend != Backend::CPU {
-        if let Some(dir) = &config.gpu_cache_dir {
-            let sub = dir.join(backend.as_str());
-            let _ = std::fs::create_dir_all(&sub);
-            inf = inf.with_gpu_cache_dir(sub);
-        }
+    if backend != Backend::CPU
+        && let Some(dir) = &config.gpu_cache_dir
+    {
+        let sub = dir.join(backend.as_str());
+        let _ = std::fs::create_dir_all(&sub);
+        inf = inf.with_gpu_cache_dir(sub);
     }
     inf
 }

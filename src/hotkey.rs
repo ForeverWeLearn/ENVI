@@ -54,12 +54,11 @@ fn parse_vk(key: &str) -> Option<u32> {
     if upper == "SPACE" {
         return Some(VK_SPACE.0 as u32);
     }
-    if let Some(num_str) = upper.strip_prefix('F') {
-        if let Ok(n) = num_str.parse::<u32>() {
-            if (1..=12).contains(&n) {
-                return Some(VK_F1.0 as u32 + (n - 1));
-            }
-        }
+    if let Some(num_str) = upper.strip_prefix('F')
+        && let Ok(n) = num_str.parse::<u32>()
+        && (1..=12).contains(&n)
+    {
+        return Some(VK_F1.0 as u32 + (n - 1));
     }
     let f12 = VK_F12.0 as u32;
     let _ = f12;

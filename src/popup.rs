@@ -500,15 +500,15 @@ impl PopupWindow {
 
     fn install_hooks(&mut self) {
         unsafe {
-            if self.kb_hook.is_none() {
-                if let Ok(h) = SetWindowsHookExW(WH_KEYBOARD_LL, Some(kb_hook_proc), None, 0) {
-                    self.kb_hook = Some(h);
-                }
+            if self.kb_hook.is_none()
+                && let Ok(h) = SetWindowsHookExW(WH_KEYBOARD_LL, Some(kb_hook_proc), None, 0)
+            {
+                self.kb_hook = Some(h);
             }
-            if self.mouse_hook.is_none() {
-                if let Ok(h) = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook_proc), None, 0) {
-                    self.mouse_hook = Some(h);
-                }
+            if self.mouse_hook.is_none()
+                && let Ok(h) = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook_proc), None, 0)
+            {
+                self.mouse_hook = Some(h);
             }
         }
     }

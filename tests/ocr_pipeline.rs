@@ -111,10 +111,10 @@ fn test_ocr_pipeline_fixture_accuracy() {
         let mut tiny_pass = 0usize;
         for case in &cases {
             let img = image::open(&case.image_path).unwrap();
-            if let Ok(PickOutcome::Word(pw)) = tiny_pipe.pick_word(&img, case.cx, case.cy, false) {
-                if pw.word.eq_ignore_ascii_case(&case.expected) {
-                    tiny_pass += 1;
-                }
+            if let Ok(PickOutcome::Word(pw)) = tiny_pipe.pick_word(&img, case.cx, case.cy, false)
+                && pw.word.eq_ignore_ascii_case(&case.expected)
+            {
+                tiny_pass += 1;
             }
         }
         println!(

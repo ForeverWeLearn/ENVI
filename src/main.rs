@@ -368,20 +368,19 @@ fn worker_loop(
                 );
 
                 // If the detected line touches the left/right crop edge, widen and retry once.
-                if matches!(picked, Ok(PickOutcome::NeedsWiderCapture)) {
-                    if let Ok(wider) =
+                if matches!(picked, Ok(PickOutcome::NeedsWiderCapture))
+                    && let Ok(wider) =
                         capture_crop_around_cursor(job.cursor_x, job.cursor_y, 900, 140)
-                    {
-                        active_crop = wider;
-                        picked = run_pick_with_fallback(
-                            &mut pipeline,
-                            &build_ocr_cfg,
-                            &mut cpu_fallback_logged,
-                            &push_notice,
-                            &active_crop,
-                            false,
-                        );
-                    }
+                {
+                    active_crop = wider;
+                    picked = run_pick_with_fallback(
+                        &mut pipeline,
+                        &build_ocr_cfg,
+                        &mut cpu_fallback_logged,
+                        &push_notice,
+                        &active_crop,
+                        false,
+                    );
                 }
 
                 if job.seq != latest_seq.load(Ordering::Acquire) {
@@ -527,20 +526,20 @@ unsafe extern "system" fn host_wnd_proc(
     match msg {
         WM_HOTKEY => {
             APP_STATE.with(|cell| {
-                if let Some(st) = cell.borrow_mut().as_mut() {
-                    if !st.paused {
-                        st.popup.hide();
-                        if let Ok((cx, cy)) = current_cursor_pos() {
-                            if let Ok(crop) = capture_crop_around_cursor(cx, cy, 500, 120) {
-                                let seq = st.latest_seq.fetch_add(1, Ordering::AcqRel) + 1;
-                                let _ = st.worker_tx.send(WorkerMsg::Lookup(LookupJob {
-                                    seq,
-                                    cursor_x: cx,
-                                    cursor_y: cy,
-                                    crop,
-                                }));
-                            }
-                        }
+                if let Some(st) = cell.borrow_mut().as_mut()
+                    && !st.paused
+                {
+                    st.popup.hide();
+                    if let Ok((cx, cy)) = current_cursor_pos()
+                        && let Ok(crop) = capture_crop_around_cursor(cx, cy, 500, 120)
+                    {
+                        let seq = st.latest_seq.fetch_add(1, Ordering::AcqRel) + 1;
+                        let _ = st.worker_tx.send(WorkerMsg::Lookup(LookupJob {
+                            seq,
+                            cursor_x: cx,
+                            cursor_y: cy,
+                            crop,
+                        }));
                     }
                 }
             });
@@ -619,7 +618,7 @@ unsafe extern "system" fn host_wnd_proc(
             LRESULT(0)
         }
         WM_COMMAND => {
-            let cmd = (wparam.0 & 0xFFFF) as usize;
+            let cmd = wparam.0 & 0xFFFF;
             handle_menu_command(hwnd, cmd);
             LRESULT(0)
         }
@@ -658,9 +657,7 @@ unsafe extern "system" fn host_wnd_proc(
 fn handle_menu_command(hwnd: HWND, cmd: usize) {
     let about_info: Option<(String, String)> = APP_STATE.with(|cell| {
         let mut borrow = cell.borrow_mut();
-        let Some(st) = borrow.as_mut() else {
-            return None;
-        };
+        let st = borrow.as_mut()?;
 
         match cmd {
             MENU_PAUSE => {

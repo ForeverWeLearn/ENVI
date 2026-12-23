@@ -1,7 +1,7 @@
 use image::DynamicImage;
 use ocr_rs::{Backend, DetOptions, OcrEngine, OcrEngineConfig, PrecisionMode};
 use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 fn percentile(sorted: &[Duration], p: f64) -> Duration {
@@ -19,7 +19,7 @@ fn bench_backend(
     rec_path: &PathBuf,
     keys_path: &PathBuf,
     img: &DynamicImage,
-    cache_dir: &PathBuf,
+    cache_dir: &Path,
 ) {
     println!("\n=== Backend: {name} ({backend:?}) ===");
     println!("Backend::is_available() = {}", backend.is_available());

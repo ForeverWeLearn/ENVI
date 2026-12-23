@@ -192,7 +192,7 @@ fn capture_screen_rect_bgra_to_rgb(
             let pixel_count = (width as usize) * (height as usize);
             let bgra = std::slice::from_raw_parts(bits_ptr as *const u8, pixel_count * 4);
             let mut rgb = Vec::with_capacity(pixel_count * 3);
-            for chunk in bgra.chunks_exact(4) {
+            for chunk in bgra.as_chunks::<4>().0 {
                 rgb.push(chunk[2]); // R
                 rgb.push(chunk[1]); // G
                 rgb.push(chunk[0]); // B

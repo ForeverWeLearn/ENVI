@@ -588,15 +588,12 @@ fn handle_menu_command(hwnd: HWND, cmd: usize) {
             MENU_ABOUT => {
                 let text = format!(
                     "ENVI v{}\n\
-                     Offline English → Vietnamese hover dictionary\n\n\
-                     Hotkey: {}\n\
-                     OCR backend: CPU\n\n\
+                     Offline English → Vietnamese screen dictionary\n\n\
                      Licences:\n\
                      • ENVI: GPL-3.0-or-later\n\
                      • Dictionary: Free Vietnamese Dictionary Project (Hồ Ngọc Đức, GPL-2.0-or-later)\n\
                      • PP-OCRv6 models, MNN, ocr-rs: Apache-2.0",
                     env!("CARGO_PKG_VERSION"),
-                    st.config.hotkey,
                 );
                 Some(("About ENVI".to_string(), text))
             }

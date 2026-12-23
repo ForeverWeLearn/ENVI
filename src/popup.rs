@@ -1,5 +1,5 @@
 use crate::capture::MonitorMetrics;
-use crate::config::{system_uses_dark_theme, to_wide_null};
+use crate::config::{Spacing, system_uses_dark_theme, to_wide_null};
 use crate::dict::{DictEntry, LookupMatch, LookupResult, MatchKind};
 use std::sync::{Mutex, OnceLock};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
@@ -41,9 +41,65 @@ pub const WM_APP_SCROLL_POPUP: u32 = WM_APP + 11;
 const LOGICAL_POPUP_WIDTH: f32 = 380.0;
 const LOGICAL_MIN_HEIGHT: f32 = 72.0;
 const LOGICAL_MAX_HEIGHT: f32 = 430.0;
-const LOGICAL_PADDING: f32 = 14.0;
 const HIGHLIGHT_PADDING: f32 = 2.0;
 const HIGHLIGHT_BORDER_WIDTH: f32 = 1.5;
+
+#[derive(Debug, Clone, Copy)]
+struct SpacingMetrics {
+    padding: f32,
+    headword_gap: f32,
+    pronunciation_gap: f32,
+    pos_gap: f32,
+    sense_gap: f32,
+    example_gap: f32,
+    note_gap: f32,
+    divider_gap: f32,
+}
+
+impl SpacingMetrics {
+    fn from_spacing(spacing: Spacing) -> Self {
+        match spacing {
+            Spacing::Compact => Self {
+                padding: 10.0,
+                headword_gap: 1.0,
+                pronunciation_gap: 3.0,
+                pos_gap: 2.0,
+                sense_gap: 2.0,
+                example_gap: 2.0,
+                note_gap: 2.0,
+                divider_gap: 5.0,
+            },
+            Spacing::Comfortable => Self {
+                padding: 14.0,
+                headword_gap: 2.0,
+                pronunciation_gap: 6.0,
+                pos_gap: 3.0,
+                sense_gap: 4.0,
+                example_gap: 4.0,
+                note_gap: 4.0,
+                divider_gap: 8.0,
+            },
+            Spacing::Spacious => Self {
+                padding: 18.0,
+                headword_gap: 4.0,
+                pronunciation_gap: 9.0,
+                pos_gap: 5.0,
+                sense_gap: 7.0,
+                example_gap: 6.0,
+                note_gap: 6.0,
+                divider_gap: 12.0,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct PopupOptions {
+    pub font_size: f32,
+    pub show_pronunciation: bool,
+    pub show_examples: bool,
+    pub spacing: Spacing,
+}
 
 /// Colors for the semi-transparent word highlight overlay.
 /// Defaults to green; structured for future TOML configuration.
@@ -222,6 +278,9 @@ pub struct PopupWindow {
     cursor_pos: (i32, i32),
     word_rect: Option<RECT>,
     font_size: f32,
+    show_pronunciation: bool,
+    show_examples: bool,
+    spacing: Spacing,
     scroll_y: f32,
     max_scroll_y: f32,
     popup_rect: RECT,
@@ -229,7 +288,7 @@ pub struct PopupWindow {
 }
 
 impl PopupWindow {
-    pub fn create(host_hwnd: HWND, font_size: f32) -> Result<Self, String> {
+    pub fn create(host_hwnd: HWND, options: PopupOptions) -> Result<Self, String> {
         unsafe {
             let hinst = GetModuleHandleW(None).map_err(|e| format!("GetModuleHandleW: {e}"))?;
             let class_name = w!("ENVI_Popup_Wnd");
@@ -321,7 +380,10 @@ impl PopupWindow {
                 current_monitor: None,
                 cursor_pos: (0, 0),
                 word_rect: None,
-                font_size: font_size.clamp(10.0, 24.0),
+                font_size: options.font_size.clamp(10.0, 24.0),
+                show_pronunciation: options.show_pronunciation,
+                show_examples: options.show_examples,
+                spacing: options.spacing,
                 scroll_y: 0.0,
                 max_scroll_y: 0.0,
                 popup_rect: RECT::default(),
@@ -532,18 +594,19 @@ impl PopupWindow {
             return;
         };
 
-        let blocks = build_render_blocks(result);
+        let blocks = build_render_blocks(result, self.show_pronunciation, self.show_examples);
+        let sp = SpacingMetrics::from_spacing(self.spacing);
         let scale = mon.scale_x().max(1.0);
         let logical_w = LOGICAL_POPUP_WIDTH;
-        let text_w = logical_w - LOGICAL_PADDING * 2.0 - 8.0;
+        let text_w = logical_w - sp.padding * 2.0 - 8.0;
 
-        let Ok((measured, content_h)) = self.measure_blocks(&blocks, text_w) else {
+        let Ok((measured, content_h)) = self.measure_blocks(&blocks, text_w, sp) else {
             return;
         };
 
         let logical_h =
-            (content_h + LOGICAL_PADDING * 2.0).clamp(LOGICAL_MIN_HEIGHT, LOGICAL_MAX_HEIGHT);
-        let viewport_h = logical_h - LOGICAL_PADDING * 2.0;
+            (content_h + sp.padding * 2.0).clamp(LOGICAL_MIN_HEIGHT, LOGICAL_MAX_HEIGHT);
+        let viewport_h = logical_h - sp.padding * 2.0;
         self.max_scroll_y = (content_h - viewport_h).max(0.0);
         self.scroll_y = self.scroll_y.clamp(0.0, self.max_scroll_y);
 
@@ -586,7 +649,7 @@ impl PopupWindow {
         }
 
         let _ = self.paint_layered(
-            &measured, logical_w, logical_h, content_h, phys_w, phys_h, scale,
+            &measured, logical_w, logical_h, content_h, phys_w, phys_h, scale, sp,
         );
 
         {
@@ -601,6 +664,7 @@ impl PopupWindow {
         &self,
         blocks: &[RenderBlock],
         max_w: f32,
+        sp: SpacingMetrics,
     ) -> Result<(Vec<MeasuredBlock>, f32), String> {
         let fmt_head =
             self.create_text_format(self.font_size + 2.5, DWRITE_FONT_WEIGHT_BOLD, false)?;
@@ -622,7 +686,7 @@ impl PopupWindow {
             match blk.style {
                 BlockStyle::Divider => {
                     let h = 1.0;
-                    let gap = 8.0;
+                    let gap = sp.divider_gap;
                     out.push(MeasuredBlock {
                         style: BlockStyle::Divider,
                         layout: None,
@@ -654,13 +718,13 @@ impl PopupWindow {
                             .map_err(|e| format!("GetMetrics: {e}"))?;
                     }
                     let gap = match blk.style {
-                        BlockStyle::Headword => 2.0,
-                        BlockStyle::Pronunciation => 6.0,
-                        BlockStyle::Pos => 3.0,
-                        BlockStyle::Sense => 4.0,
-                        BlockStyle::Example => 4.0,
-                        BlockStyle::Note => 4.0,
-                        BlockStyle::Divider => 8.0,
+                        BlockStyle::Headword => sp.headword_gap,
+                        BlockStyle::Pronunciation => sp.pronunciation_gap,
+                        BlockStyle::Pos => sp.pos_gap,
+                        BlockStyle::Sense => sp.sense_gap,
+                        BlockStyle::Example => sp.example_gap,
+                        BlockStyle::Note => sp.note_gap,
+                        BlockStyle::Divider => sp.divider_gap,
                     };
                     out.push(MeasuredBlock {
                         style: match blk.style {
@@ -724,6 +788,7 @@ impl PopupWindow {
         phys_w: i32,
         phys_h: i32,
         scale: f32,
+        sp: SpacingMetrics,
     ) -> Result<(), String> {
         let palette = ThemePalette::current();
 
@@ -821,22 +886,22 @@ impl PopupWindow {
                 .DrawRoundedRectangle(&rounded, &border_brush, 1.0, None);
 
             let clip_rect = D2D_RECT_F {
-                left: LOGICAL_PADDING,
-                top: LOGICAL_PADDING,
-                right: logical_w - LOGICAL_PADDING,
-                bottom: logical_h - LOGICAL_PADDING,
+                left: sp.padding,
+                top: sp.padding,
+                right: logical_w - sp.padding,
+                bottom: logical_h - sp.padding,
             };
             self.dc_rt
                 .PushAxisAlignedClip(&clip_rect, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
 
-            let mut y = LOGICAL_PADDING - self.scroll_y;
+            let mut y = sp.padding - self.scroll_y;
             for blk in measured {
                 match blk.style {
                     BlockStyle::Divider => {
                         let line_rect = D2D_RECT_F {
-                            left: LOGICAL_PADDING,
+                            left: sp.padding,
                             top: y,
-                            right: logical_w - LOGICAL_PADDING - 8.0,
+                            right: logical_w - sp.padding - 8.0,
                             bottom: y + 1.0,
                         };
                         self.dc_rt.FillRectangle(&line_rect, &div_brush);
@@ -853,7 +918,7 @@ impl PopupWindow {
                                 BlockStyle::Divider => unreachable!(),
                             };
                             let origin = windows::Win32::Graphics::Direct2D::Common::D2D_POINT_2F {
-                                x: LOGICAL_PADDING,
+                                x: sp.padding,
                                 y,
                             };
                             self.dc_rt.DrawTextLayout(
@@ -871,12 +936,12 @@ impl PopupWindow {
             self.dc_rt.PopAxisAlignedClip();
 
             // Slim scrollbar thumb if scrollable
-            let viewport_h = logical_h - LOGICAL_PADDING * 2.0;
+            let viewport_h = logical_h - sp.padding * 2.0;
             if content_h > viewport_h + 1.0 && self.max_scroll_y > 0.0 {
                 let track_h = viewport_h;
                 let thumb_h = ((viewport_h / content_h) * track_h).max(20.0);
                 let ratio = self.scroll_y / self.max_scroll_y;
-                let thumb_y = LOGICAL_PADDING + ratio * (track_h - thumb_h);
+                let thumb_y = sp.padding + ratio * (track_h - thumb_h);
                 let sb = D2D1_ROUNDED_RECT {
                     rect: D2D_RECT_F {
                         left: logical_w - 7.0,
@@ -947,11 +1012,21 @@ impl Drop for PopupWindow {
     }
 }
 
-fn build_render_blocks(result: &LookupResult) -> Vec<RenderBlock> {
+fn build_render_blocks(
+    result: &LookupResult,
+    show_pronunciation: bool,
+    show_examples: bool,
+) -> Vec<RenderBlock> {
     let mut blocks = Vec::new();
 
     if let Some(phrase) = &result.phrase_match {
-        push_match_blocks(&mut blocks, phrase, Some("Cụm từ"));
+        push_match_blocks(
+            &mut blocks,
+            phrase,
+            Some("Cụm từ"),
+            show_pronunciation,
+            show_examples,
+        );
         if result.word_match.is_some() {
             blocks.push(RenderBlock {
                 style: BlockStyle::Divider,
@@ -967,7 +1042,13 @@ fn build_render_blocks(result: &LookupResult) -> Vec<RenderBlock> {
             MatchKind::Subword => Some(format!("thành phần của \"{}\"", result.recognized_word)),
             _ => None,
         };
-        push_match_blocks(&mut blocks, word, badge.as_deref());
+        push_match_blocks(
+            &mut blocks,
+            word,
+            badge.as_deref(),
+            show_pronunciation,
+            show_examples,
+        );
     }
 
     for sub in &result.subword_matches {
@@ -975,7 +1056,7 @@ fn build_render_blocks(result: &LookupResult) -> Vec<RenderBlock> {
             style: BlockStyle::Divider,
             text: String::new(),
         });
-        push_match_blocks(&mut blocks, sub, None);
+        push_match_blocks(&mut blocks, sub, None, show_pronunciation, show_examples);
     }
 
     if result.phrase_match.is_none() && result.word_match.is_none() {
@@ -992,7 +1073,13 @@ fn build_render_blocks(result: &LookupResult) -> Vec<RenderBlock> {
     blocks
 }
 
-fn push_match_blocks(blocks: &mut Vec<RenderBlock>, m: &LookupMatch, badge: Option<&str>) {
+fn push_match_blocks(
+    blocks: &mut Vec<RenderBlock>,
+    m: &LookupMatch,
+    badge: Option<&str>,
+    show_pronunciation: bool,
+    show_examples: bool,
+) {
     let entry: &DictEntry = &m.entry;
     let header = match badge {
         Some(b) => format!("{}  ({b})", entry.headword),
@@ -1002,7 +1089,7 @@ fn push_match_blocks(blocks: &mut Vec<RenderBlock>, m: &LookupMatch, badge: Opti
         style: BlockStyle::Headword,
         text: header,
     });
-    if let Some(pron) = &entry.pronunciation {
+    if show_pronunciation && let Some(pron) = &entry.pronunciation {
         blocks.push(RenderBlock {
             style: BlockStyle::Pronunciation,
             text: pron.clone(),
@@ -1023,16 +1110,18 @@ fn push_match_blocks(blocks: &mut Vec<RenderBlock>, m: &LookupMatch, badge: Opti
                     text: format!("• {}", sense.meaning),
                 });
             }
-            for ex in sense.examples.iter().take(2) {
-                let text = if ex.vietnamese.is_empty() {
-                    format!("  {}", ex.english)
-                } else {
-                    format!("  {} → {}", ex.english, ex.vietnamese)
-                };
-                blocks.push(RenderBlock {
-                    style: BlockStyle::Example,
-                    text,
-                });
+            if show_examples {
+                for ex in sense.examples.iter().take(2) {
+                    let text = if ex.vietnamese.is_empty() {
+                        format!("  {}", ex.english)
+                    } else {
+                        format!("  {} → {}", ex.english, ex.vietnamese)
+                    };
+                    blocks.push(RenderBlock {
+                        style: BlockStyle::Example,
+                        text,
+                    });
+                }
             }
         }
     }

@@ -5,10 +5,11 @@ Offline English → Vietnamese hover dictionary for Windows. Point at an English
 ## Features
 - Fully offline (no network code)
 - System tray app with Pause, Start with Windows, Open config, About and licences, and Exit
-- GPU-accelerated OCR via MNN (`ocr-rs`) with OpenCL/Vulkan support and automatic CPU fallback + crash marker protection
+- CPU-only OCR via MNN (`ocr-rs`) — lightweight and predictable across Windows machines
 - PP-OCRv6 (`tiny_det_fp16` + `small_rec_fp16`) with CTC character-position alignment
 - Memory-mapped FST + zstd-compressed dictionary (`data/dict.envi`, ~103K unique keys from Hồ Ngọc Đức's FVDP dataset)
 - Lookup order: phrases (up to 4 words, longest first) → exact word → irregular & suffix lemmas → hyphenated/camelCase subwords → OCR confusion corrections
+- Squared-corner semi-transparent green highlight around the exact word being translated
 - Per-monitor DPI awareness v2, light/dark system theme, mouse wheel scrolling, dismiss on Esc / outside click / next lookup
 
 ## Configuration
@@ -16,12 +17,14 @@ Located at `%APPDATA%\ENVI\config.toml` (auto-created on first run):
 
 ```toml
 hotkey = "Alt+Q"
-backend = "auto" # auto | opencl | vulkan | cpu
 font_size = 13.5
 start_with_windows = false
+pronunciation = true
+examples = true
+spacing = "comfortable" # compact | comfortable | spacious
 ```
 
-GPU kernel caches and logs (containing no recognized text or images) are stored in `%LOCALAPPDATA%\ENVI\`.
+Logs (containing no recognized text or images) are stored in `%LOCALAPPDATA%\ENVI\envi.log`.
 
 ## Building & Running
 ```powershell

@@ -7,12 +7,24 @@ use windows::Win32::System::Registry::{
 };
 use windows::core::PCWSTR;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Spacing {
+    Compact,
+    #[default]
+    Comfortable,
+    Spacious,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
     pub hotkey: String,
     pub font_size: f32,
     pub start_with_windows: bool,
+    pub pronunciation: bool,
+    pub examples: bool,
+    pub spacing: Spacing,
 }
 
 impl Default for AppConfig {
@@ -21,6 +33,9 @@ impl Default for AppConfig {
             hotkey: "Alt+Q".to_string(),
             font_size: 13.5,
             start_with_windows: false,
+            pronunciation: true,
+            examples: true,
+            spacing: Spacing::Comfortable,
         }
     }
 }
@@ -175,4 +190,34 @@ pub fn resolve_asset_path(relative: &str) -> PathBuf {
         return near_exe;
     }
     PathBuf::from(relative)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_config_defaults_and_options() {
+        let cfg: AppConfig = toml::from_str("").unwrap();
+        assert_eq!(cfg.hotkey, "Alt+Q");
+        assert!(cfg.pronunciation);
+        assert!(cfg.examples);
+        assert_eq!(cfg.spacing, Spacing::Comfortable);
+
+        let custom: AppConfig = toml::from_str(
+            r#"
+backend = "opencl"
+pronunciation = false
+examples = false
+spacing = "compact"
+"#,
+        )
+        .unwrap();
+        assert!(!custom.pronunciation);
+        assert!(!custom.examples);
+        assert_eq!(custom.spacing, Spacing::Compact);
+
+        let spacious: AppConfig = toml::from_str(r#"spacing = "spacious""#).unwrap();
+        assert_eq!(spacious.spacing, Spacing::Spacious);
+    }
 }

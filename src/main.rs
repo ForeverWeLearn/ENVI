@@ -10,7 +10,7 @@ use envi::config::{
 use envi::dict::{Dictionary, LookupResult};
 use envi::hotkey::{parse_hotkey, register_lookup_hotkey, unregister_lookup_hotkey};
 use envi::ocr::{OcrPipeline, OcrPipelineConfig, PickOutcome};
-use envi::popup::{PopupWindow, WM_APP_CLOSE_POPUP, WM_APP_SCROLL_POPUP};
+use envi::popup::{PopupOptions, PopupWindow, WM_APP_CLOSE_POPUP, WM_APP_SCROLL_POPUP};
 use envi::tray::{
     MENU_ABOUT, MENU_EXIT, MENU_OPEN_CONFIG, MENU_PAUSE, MENU_START_WITH_WINDOWS, TrayIcon,
     WM_APP_TRAY, open_path_with_shell,
@@ -131,7 +131,15 @@ fn main() {
         }
     };
 
-    let popup = match PopupWindow::create(host_hwnd, cfg.clamped_font_size()) {
+    let popup = match PopupWindow::create(
+        host_hwnd,
+        PopupOptions {
+            font_size: cfg.clamped_font_size(),
+            show_pronunciation: cfg.pronunciation,
+            show_examples: cfg.examples,
+            spacing: cfg.spacing,
+        },
+    ) {
         Ok(p) => p,
         Err(e) => {
             show_fatal_error(&format!("Failed to create Direct2D popup: {e}"));
